@@ -10,3 +10,5 @@ data/
 TransLLM*
 result_checkpoint/
 metric_calculation/
+logs/
+*.pyc

@@ -50,7 +50,7 @@ $$
 $$
 Q_{i,t}^{(l)}
 =
-W_Qh_{i,t}^{(l)}
+W_Q\operatorname{LN}(h_{i,t}^{(l)})
 $$
 
 ### Key
@@ -63,16 +63,17 @@ R_{ij}
 E_{1,i}\odot E_{2,j}
 $$
 
-再投影成 Key：
+Key 同时包含节点 \(j\) 的动态状态和节点关系：
 
 $$
-K_{ij}
+K_{ij,t}^{(l)}
 =
-W_K
-(E_{1,i}\odot E_{2,j})
+W_K\operatorname{LN}(M_{j,t})
++
+U_KR_{ij}
 $$
 
-这里的含义是：保留节点 \(i\) 和节点 \(j\) 在多个潜在关系维度上的匹配信息，而不是只使用一个邻接权重标量。
+这样注意力既考虑节点 \(j\) 当前的交通状态，也保留节点 \(i\) 与节点 \(j\) 的静态关系。
 
 ### Value
 
@@ -99,9 +100,10 @@ $$
 $$
 s_{ij,t}^{(l)}
 =
-\frac{Q_{i,t}^{(l)}K_{ij}^{\top}}{\sqrt{d_k}}
+\frac{Q_{i,t}^{(l)}(K_{ij,t}^{(l)})^{\top}}{\sqrt{d_a}}
 +
-\beta_l\log(A_{\mathrm{adp},ij}+\epsilon)
+\operatorname{softplus}(\tilde{\beta}_l)
+\log(A_{\mathrm{adp},ij}+\epsilon)
 $$
 
 $$
@@ -110,7 +112,7 @@ $$
 \operatorname{Softmax}_j\left(s_{ij,t}^{(l)}\right)
 $$
 
-其中 \(\beta_l\) 为第 \(l\) 个注入层的可学习参数，\(A_{\mathrm{adp}}\) 作为自适应图先验参与注意力计算。
+其中 \(\tilde{\beta}_l\) 为可学习参数，softplus 保证图先验权重非负。
 
 $$
 Z_{i,t}^{(l)}
@@ -165,6 +167,6 @@ stage3：训练关系交叉注意力，实现 graph structure injection
 - 加载已训练的 Stage 1 和 Stage 2 权重
 - 冻结 LLM、LoRA、ST-Encoder、ST Projector、预测头和 Prompt Router
 - 冻结自适应图的节点嵌入 \(E_1,E_2\)
-- 只训练 \(W_Q,W_K,W_V,W_O\)、\(\beta_l\) 和 \(\gamma_l\)
+- 只训练 \(W_Q,W_K,U_K,W_V,W_O\)、\(\tilde{\beta}_l\) 和 \(\gamma_l\)
 - 继续使用原 TransLLM 的预测损失
 - Stage 3 训练时固定采用 Stage 2 Router 的 argmax，不再随机采样提示词
